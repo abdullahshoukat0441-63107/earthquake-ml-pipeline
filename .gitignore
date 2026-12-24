@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+data/raw_earthquakes.json
+.DS_Store
+
+# the trained model can always be rebuilt with python ml.py
+model/
+
+# never commit your local settings or secrets
+.env
