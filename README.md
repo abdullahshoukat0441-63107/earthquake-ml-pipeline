@@ -1,1 +1,1 @@
-# earthquake-ml-pipelin
+# earthquake-ml-pipeline
