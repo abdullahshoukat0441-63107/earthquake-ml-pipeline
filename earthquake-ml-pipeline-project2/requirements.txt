@@ -1,0 +1,8 @@
+requests
+pandas
+pydantic
+matplotlib
+seaborn
+scikit-learn
+joblib
+python-dotenv

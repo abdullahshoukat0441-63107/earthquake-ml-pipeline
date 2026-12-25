@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Earthquake Data Pipeline — scikit-learn Pipeline</title>
+<meta name="description" content="A month of worldwide earthquakes from USGS: explore the data and predict magnitudes with the trained scikit-learn pipeline.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">EQ</div>
+      <div>
+        <p class="brand-name">Earthquake Data Pipeline</p>
+        <p class="brand-sub">Project 2 &middot; scikit-learn Pipeline</p>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Sections">
+      <button type="button" data-tab="dashboard" class="active">Dashboard</button>
+      <button type="button" data-tab="predict">Predict</button>
+    </nav>
+  </div>
+</header>
+
+<!-- ============================== DASHBOARD ============================== -->
+<section id="view-dashboard" class="view">
+  <header class="hero">
+    <h1>Earthquakes in the last 30 days</h1>
+    <p id="lede" class="lede">Loading the data…</p>
+    <canvas id="trace" role="img" aria-label="Seismogram of every earthquake in the period"></canvas>
+    <p class="caption">Each line is one earthquake. The further it reaches from the middle, the stronger it was.</p>
+  </header>
+
+  <div class="inner">
+    <section class="controls" aria-label="Filters">
+      <label>Minimum magnitude: <output id="minMagOut">0</output>
+        <input id="minMag" type="range" min="0" max="7" step="0.5" value="0">
+      </label>
+      <label>Search by place
+        <input id="search" type="search" placeholder="Alaska, Japan, Chile…">
+      </label>
+      <button id="reload" type="button">Reload live data</button>
+    </section>
+    <p id="status" class="status" role="status"></p>
+
+    <p id="empty" class="empty" hidden>No earthquakes match these filters. Lower the minimum magnitude or clear the search box.</p>
+
+    <div id="dash">
+      <dl id="facts" class="facts"></dl>
+
+      <div class="grid">
+        <section class="panel"><h2>How strong were they?</h2><p id="n1" class="note"></p><div class="plot"><canvas id="cMag"></canvas></div></section>
+        <section class="panel"><h2>Where did they happen most?</h2><p id="n2" class="note"></p><div class="plot"><canvas id="cReg"></canvas></div></section>
+        <section class="panel"><h2>How many per day?</h2><p id="n3" class="note"></p><div class="plot"><canvas id="cDay"></canvas></div></section>
+        <section class="panel"><h2>Does depth matter?</h2><p id="n4" class="note"></p><div class="plot"><canvas id="cDepth"></canvas></div></section>
+        <section class="panel wide"><h2>Where in the world</h2><p id="n5" class="note"></p><div class="plot map"><canvas id="cMap"></canvas></div></section>
+      </div>
+
+      <section class="panel">
+        <div class="table-head">
+          <h2>Strongest earthquakes</h2>
+          <label class="check"><input id="onlyTsunami" type="checkbox"> Only tsunami warnings</label>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Magnitude</th><th>Place</th><th>Time (UTC)</th><th>Depth</th><th>Tsunami</th><th>Model guess</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== PREDICT ============================== -->
+<section id="view-predict" class="view" hidden>
+  <header class="hero">
+    <h1>Ask the random forest</h1>
+    <p class="lede">The pipeline trained in <code>ml.py</code> predicts how strong an earthquake will be from its
+    depth, position and region — the same four features it was trained on. The fitted model was exported
+    to JSON, so it runs right here in your browser.</p>
+  </header>
+
+  <div class="inner">
+    <p id="predictLoading" class="status">Loading the trained model…</p>
+
+    <div id="predictBody" hidden>
+      <div class="predict-grid">
+        <section class="panel">
+          <h2>Inputs</h2>
+
+          <div class="field">
+            <div class="field-label"><label for="pDepth">Depth</label><span class="field-val"><output id="pDepthOut">10</output> km</span></div>
+            <input id="pDepth" type="range" min="0" max="700" step="1" value="10">
+          </div>
+          <div class="field">
+            <div class="field-label"><label for="pLat">Latitude</label><span class="field-val"><output id="pLatOut">38.8</output>&deg;</span></div>
+            <input id="pLat" type="range" min="-90" max="90" step="0.1" value="38.8">
+          </div>
+          <div class="field">
+            <div class="field-label"><label for="pLon">Longitude</label><span class="field-val"><output id="pLonOut">-122.8</output>&deg;</span></div>
+            <input id="pLon" type="range" min="-180" max="180" step="0.1" value="-122.8">
+          </div>
+          <div class="field">
+            <div class="field-label"><label for="pRegion">Region</label></div>
+            <select id="pRegion"></select>
+            <p class="field-hint">Only regions seen during training are listed.</p>
+          </div>
+
+          <div class="btn-row">
+            <button id="surprise" type="button">Pick a real quake</button>
+            <button id="resetInputs" type="button" class="ghost">Reset</button>
+          </div>
+          <p id="pickedNote" class="picked-note" hidden></p>
+        </section>
+
+        <section class="panel result-panel">
+          <h2>Prediction</h2>
+          <div class="bigmag"><span id="predMag">–</span><span class="maglabel">predicted<br>magnitude</span></div>
+          <p class="classline"><span id="predClass" class="pill classpill">–</span></p>
+          <div class="gauge" aria-hidden="true">
+            <div class="gauge-track"></div>
+            <div class="gauge-marker" id="gaugeMarker" style="left:0%"></div>
+            <div class="gauge-ticks"><span>0</span><span>2</span><span>4</span><span>6</span><span>8</span></div>
+          </div>
+          <p id="predNote" class="note"></p>
+          <div id="compareActual" class="actual" hidden>
+            <h3>Reality check</h3>
+            <p id="actualLine"></p>
+          </div>
+        </section>
+      </div>
+
+      <div class="grid two">
+        <section class="panel">
+          <h2>How good is it?</h2>
+          <div id="metrics" class="metrics"></div>
+          <div class="plot mt"><canvas id="cPred"></canvas></div>
+        </section>
+
+        <section class="panel">
+          <h2>What does the forest look at?</h2>
+          <div class="plot"><canvas id="cImp"></canvas></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>Data from the <a href="https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php">USGS Earthquake feed</a>,
+  cleaned by a Python ETL pipeline (Requests, Pandas, Pydantic) &middot; magnitudes predicted by the scikit-learn
+  forest exported from <span class="mono">ml.py</span>.</p>
+  <p class="mono footer-detail">Dashboard and Predict tabs read the pipeline's own outputs &mdash; run <span>python main.py</span> to refresh them.</p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="ml_predict.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
